@@ -187,29 +187,32 @@ CASE="脚本集成"
 FIX=$(mktemp -d "${TMPDIR:-/tmp}/sweep-ui-test.XXXXXX")
 SUP="${FIX}/home/Library/Application Support/Google/Chrome"
 CACHE="${FIX}/home/Library/Caches/Google/Chrome"
-mkdir -p "${SUP}/Default/Cache" "${CACHE}/Default"
-head -c 4096 /dev/zero > "${SUP}/Default/Cache/x.bin"
+mkdir -p "${SUP}/Default" "${CACHE}/Default/Cache"
+head -c 16 /dev/zero > "${SUP}/Default/Preferences"
+head -c 4096 /dev/zero > "${CACHE}/Default/Cache/x.bin"
 
-run_chrome() {  # run_chrome <环境赋值...>
+run_sweep() {  # run_sweep <环境赋值...>
   local envs="$1"; shift
   env -u NO_COLOR -u FORCE_COLOR -u SWEEP_COLOR $envs \
     HOME="${FIX}/home" CHROME_SUP_DIR="${SUP}" CHROME_CACHE_DIR="${CACHE}" \
-    /bin/bash "${ROOT}/chrome-sweep.sh" --scan 2>&1
+    CHROME_CLONE_ROOT="${FIX}/no-clones" CACHE_SWEEP_TEST_MODE=1 \
+    CACHE_SWEEP_RUNNING_APPS="" \
+    /bin/bash "${ROOT}/cache-sweep.sh" --scan 2>&1
 }
 
-out=$(run_chrome "")
-no_ansi "${out}" && ok "chrome 默认输出纯净（无 ANSI）" || bad "chrome 默认输出含 ANSI 转义"
-has "${out}" "扫描结果" "chrome 输出保留关键文案"
+out=$(run_sweep "")
+no_ansi "${out}" && ok "cache-sweep 默认输出纯净（无 ANSI）" || bad "cache-sweep 默认输出含 ANSI 转义"
+has "${out}" "扫描结果" "cache-sweep 输出保留关键文案"
 
-out=$(run_chrome "FORCE_COLOR=1")
-has_ansi "${out}" && ok "chrome 在 FORCE_COLOR=1 时带色" || bad "chrome 在 FORCE_COLOR=1 时无色"
-has "${out}" "扫描结果" "chrome 上色后文案仍完整"
+out=$(run_sweep "FORCE_COLOR=1")
+has_ansi "${out}" && ok "cache-sweep 在 FORCE_COLOR=1 时带色" || bad "cache-sweep 在 FORCE_COLOR=1 时无色"
+has "${out}" "扫描结果" "cache-sweep 上色后文案仍完整"
 
-out=$(run_chrome "NO_COLOR=1")
-no_ansi "${out}" && ok "chrome 在 NO_COLOR=1 时无色" || bad "chrome 在 NO_COLOR=1 时仍有色"
+out=$(run_sweep "NO_COLOR=1")
+no_ansi "${out}" && ok "cache-sweep 在 NO_COLOR=1 时无色" || bad "cache-sweep 在 NO_COLOR=1 时仍有色"
 
 # 上色输出里不应出现「半个 ANSI 序列」残留
-out=$(run_chrome "FORCE_COLOR=1")
+out=$(run_sweep "FORCE_COLOR=1")
 case "${out}" in
   *$'\033[0m'*) ok "上色输出以 C_RESET 收尾" ;;
   *) bad "上色输出缺少 C_RESET 收尾" ;;

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # sweep-common.sh — mac-sweep 清理脚本公共库
 #
-# 被 6 支应用专用 *-sweep.sh（chrome / vscode / wps / tencent_meeting /
-# cherry-studio / workbuddy）与 orphan-sweep.sh source，抽取原先在每个脚本里
+# 被 cache-sweep.sh（整合原 chrome / vscode / wps / tencent_meeting /
+# cherry-studio / workbuddy 等应用的清理项）与 orphan-sweep.sh source，抽取原先在每个脚本里
 # 逐字重复的 ~350 行：
 #   参数解析 · UI 组件 · 进度条 · 尺寸/废纸篓工具 · 关键词筛选 ·
 #   清单存储（含可选硬防线）· 报告 · 范围闸 · 交互式清理循环
@@ -43,7 +43,6 @@ fi
 CLEAN=0
 SHOW_ALL=0
 ASSUME_YES=0
-AGGRESSIVE=0
 SCAN_ONLY=0
 declare -a FILTERS=()          # 关键词（类别名 / 条目名 / 路径子串）
 declare -a FILTER_JOINS=()     # 每个词前导连接符：or（默认）/ and
@@ -106,7 +105,6 @@ while [ "$#" -gt 0 ]; do
   case "${arg}" in
     --clean)      CLEAN=1; shift ;;
     --all)        SHOW_ALL=1; shift ;;
-    --aggressive) AGGRESSIVE=1; shift ;;
     --scan|--dry-run) SCAN_ONLY=1; shift ;;
     --report)
       if [ "${SWEEP_REPORT_TSV:-0}" -eq 1 ]; then
