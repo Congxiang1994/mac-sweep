@@ -9,7 +9,7 @@
   <a href="https://github.com/Congxiang1994/mac-sweep"><img src="https://img.shields.io/badge/platform-macOS-000000?style=flat-square&amp;logo=apple&amp;logoColor=white" alt="platform"></a>
   <a href="https://github.com/Congxiang1994/mac-sweep"><img src="https://img.shields.io/badge/shell-bash%203.2%2B-4EAA25?style=flat-square&amp;logo=gnubash&amp;logoColor=white" alt="shell"></a>
   <a href="https://github.com/Congxiang1994/mac-sweep"><img src="https://img.shields.io/badge/dependencies-0-2EA44F?style=flat-square" alt="dependencies"></a>
-  <a href="https://github.com/Congxiang1994/mac-sweep/tree/main/tests"><img src="https://img.shields.io/badge/tests-667%20passed-2EA44F?style=flat-square" alt="tests"></a>
+  <a href="https://github.com/Congxiang1994/mac-sweep/tree/main/tests"><img src="https://img.shields.io/badge/tests-689%20passed-2EA44F?style=flat-square" alt="tests"></a>
   <a href="https://github.com/Congxiang1994/mac-sweep"><img src="https://img.shields.io/badge/delete-只进废纸篓-1D9E75?style=flat-square" alt="trash only"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-378ADD?style=flat-square" alt="license"></a>
 </p>
@@ -22,7 +22,7 @@
 
 ## 这是什么
 
-七支独立的清理脚本，各管一个应用，共用同一套交互模型与安全机制：
+七支独立的清理脚本：前六支各管一个应用，第七支 `orphan-sweep.sh` 负责已卸载应用的残留与孤立文件；共用同一套交互模型与安全机制：
 
 | 脚本 | 清什么 | 典型收益 |
 |---|---|---|
@@ -32,7 +32,7 @@
 | `wps-sweep.sh` | WPS 的 CEF 内核缓存 / 插件升级包 / 云服务日志 / 崩溃备份 | 数百 MB ～ 数 GB |
 | `vscode-sweep.sh` | VS Code 的渲染缓存 / 字节码缓存 / webview 缓存 / 会话日志 / 孤立工作区状态 | 一百 MB ～ 数百 MB |
 | `tencent_meeting-sweep.sh` | 腾讯会议的运行日志 / 动态资源包 / AI 模型 / WebKit 缓存 / 头像缓存 | 一百 MB ～ 数百 MB |
-| `uninstall-residue.sh` | 已卸载软件留在 `Application Support` / `Containers` / `Caches` 里的孤儿数据 | 视卸载历史而定 |
+| `orphan-sweep.sh` | 已卸载应用的 `~/Library` 残留、ByHost 孤立偏好、目标缺失的 LaunchAgents（逐条列出） | 视卸载历史而定 |
 
 这些目标之外的数据 —— 配置、账号、文档、记忆、数据库 —— **扫描规则根本不会生成**，不是「生成后再判断」。
 
@@ -76,6 +76,22 @@ bash vscode-sweep.sh log crash     # 多个关键词 = 并集
 bash vscode-sweep.sh --clean 会话日志 --yes   # 只清会话日志，免交互
 bash tencent_meeting-sweep.sh 运行日志        # 只列运行日志项
 bash tencent_meeting-sweep.sh --clean 资源包 --yes  # 只清已解压资源包，免交互
+```
+
+### 孤立文件清理：`orphan-sweep.sh`
+
+`orphan-sweep.sh` 把每条残留路径单独列出，方便逐条挑选，并覆盖两类容易漏掉的孤儿文件：
+
+- `~/Library/Preferences/ByHost/` 下 bundle id 已不属于任何已装 App 的偏好 plist
+- `~/Library/LaunchAgents/` 下 `Program` / `ProgramArguments[0]` 指向已不存在路径的失效启动项
+
+已卸载残留沿用同一套已装指纹与白名单（公共库 `residue-common.sh`）。归属不明的目录只计数、不列候选；`Program` 是相对路径、含变量或位于 `/Volumes` 的启动项无法安全判断，直接跳过；`com.apple.*` 永远不碰。
+
+```bash
+bash orphan-sweep.sh                     # 扫描 → 清单 → 你选 → 废纸篓
+bash orphan-sweep.sh ghost               # 只看名字/路径含 ghost 的项
+bash orphan-sweep.sh --min-age 180       # 只看 180 天以上未改动的
+bash orphan-sweep.sh --clean ghost --yes # 筛到只剩明确范围才允许免交互
 ```
 
 ## 基本原理
@@ -134,8 +150,8 @@ FORCE_COLOR=1       bash chrome-sweep.sh    # 强制上色（NO_COLOR 优先于�
 
 ```bash
 bash tests/test-workbuddy-sweep.sh        # 95 项断言
-bash tests/test-uninstall-residue.sh      # 93 项断言
-bash tests/test-chrome-sweep.sh           # 77 项断言
+bash tests/test-orphan-sweep.sh           # 115 项断言
+bash tests/test-chrome-sweep.sh           # 80 项断言
 bash tests/test-cherry-studio-sweep.sh    # 57 项断言
 bash tests/test-wps-sweep.sh              # 69 项断言
 bash tests/test-vscode-sweep.sh           # 97 项断言
@@ -143,9 +159,9 @@ bash tests/test-tencent_meeting-sweep.sh  # 132 项断言
 bash tests/test-sweep-ui.sh               # 44 项断言（视觉层）
 ```
 
-共 **667 项断言，全部通过**；全套 8 支测试合计 ~55 秒跑完。测试全程隔离：在 `/tmp` 构造假 `HOME` 与假应用目录，绝不触碰真实数据；每支脚本对「必须保留」的项（数据库、Cookies、备份、字体、凭据、会议录制）逐一断言存活。
+共 **689 项断言，全部通过**；全套 8 支测试合计 ~53 秒跑完。测试全程隔离：在 `/tmp` 构造假 `HOME` 与假应用目录，绝不触碰真实数据；每支脚本对「必须保留」的项（数据库、Cookies、备份、字体、凭据、会议录制）逐一断言存活。
 
-完整用例跑在 `en_US.UTF-8`（真实终端，locale 相关 bug 只在它下面现形），`C` locale 只跑冒烟（变量引用 / 中文路径 / 清理流程）；`uninstall-residue.sh` 测试用 `SWEEP_APP_DIRS` 把系统 App 指纹换成假目录，避免每次扫上百个系统 App。测试脚本用绝对路径 `/bin/rm` 真删夹具，删不掉直接 `exit 1`。
+完整用例跑在 `en_US.UTF-8`（真实终端，locale 相关 bug 只在它下面现形），`C` locale 只跑冒烟（变量引用 / 中文路径 / 清理流程）；`orphan-sweep.sh` 的测试用 `SWEEP_APP_DIRS` + `SWEEP_TEST_MODE=1` 把系统 App 指纹换成假目录，避免每次扫上百个系统 App。测试脚本用绝对路径 `/bin/rm` 真删夹具，删不掉直接 `exit 1`。
 
 ## License
 

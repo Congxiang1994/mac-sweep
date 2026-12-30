@@ -3,7 +3,7 @@
 # sweep-ui.sh — mac-sweep 统一视觉层（色彩 + 版式）
 #
 # 被 sweep-common.sh source。设计目标：
-#   1) 全系列 7 支脚本同一套颜色语义与排版，扫一眼就懂
+#   1) 全系列 8 支脚本同一套颜色语义与排版，扫一眼就懂
 #   2) 颜色只在真终端生效；管道 / 重定向 / NO_COLOR 时输出纯文本（可 diff、可 grep）
 #   3) 零依赖：纯 bash，不 fork awk/sed 做宽度计算
 #

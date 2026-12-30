@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # sweep-common.sh — mac-sweep 清理脚本公共库
 #
-# 被 6 支 *-sweep.sh（chrome / vscode / wps / tencent_meeting / cherry-studio /
-# workbuddy）source，抽取原先在每个脚本里逐字重复的 ~350 行：
+# 被 6 支应用专用 *-sweep.sh（chrome / vscode / wps / tencent_meeting /
+# cherry-studio / workbuddy）与 orphan-sweep.sh source，抽取原先在每个脚本里
+# 逐字重复的 ~350 行：
 #   参数解析 · UI 组件 · 进度条 · 尺寸/废纸篓工具 · 关键词筛选 ·
 #   清单存储（含可选硬防线）· 报告 · 范围闸 · 交互式清理循环
-# uninstall-residue.sh 只复用其中与清单无关的部分（UI / 筛选 / 选择解析）。
+# residue-common.sh（卸载残留判定）依赖本库的 kb_of / id_lc / progress_tick 等工具。
 #
 # ── 使用约定（各 sweep 脚本）─────────────────────────────────────────────────
 #   set -u
@@ -24,7 +25,7 @@
 #                                         SWEEP_EXTRA_SHIFT（默认 1），返回 0
 #                                         表示已处理，返回 1 交给「未知参数」报错
 #   SWEEP_REPORT_TSV=1                    --report 不再是 --scan 别名，值存入
-#                                         REPORT_FILE（uninstall-residue 用）
+#                                         REPORT_FILE（由设置该开关的脚本消费）
 # ─────────────────────────────────────────────────────────────────────────────
 # ⚠️ 约定：变量引用一律写 ${var}，绝不写裸 $var。
 #    原因：bash 在 UTF-8 locale 下会把紧跟其后的多字节字符（如全角「（」）吞进
